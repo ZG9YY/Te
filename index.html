@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>幸运转盘</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- 主视图：转盘区 -->
+        <main class="wheel-section" id="wheelView">
+            <div class="wheel-card">
+                <!-- 顶部实时指向内容显示 -->
+                <div class="live-indicator" id="liveIndicator">
+                    <span class="live-dot"></span>
+                    <span class="live-text" id="livePrizeText">准备就绪</span>
+                </div>
+
+                <div class="wheel-wrapper">
+                    <!-- 顶部指针 -->
+                    <div class="wheel-pointer"></div>
+                    <!-- 转盘画布 -->
+                    <canvas id="wheelCanvas" width="600" height="600"></canvas>
+                    <!-- 中心抽奖按钮 -->
+                    <button class="spin-btn" id="spinBtn">开始</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- 隐藏视图：5秒限时选择题 -->
+        <section class="quiz-section hidden" id="quizView">
+            <div class="ios-card quiz-card">
+                <div class="timer-header">
+                    <span class="timer-label">限时挑战 · 回答正确即可领取</span>
+                    <span class="timer-number" id="timerText">5.0s</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressBar"></div>
+                </div>
+                
+                <h2 class="quiz-question" id="quizQuestion">题目加载中...</h2>
+                <div class="quiz-options" id="quizOptions">
+                    <!-- 选项由 JS 动态生成 -->
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- iOS 风格通用弹窗遮罩（无图标） -->
+    <div class="ios-modal-overlay hidden" id="iosModal">
+        <div class="ios-alert">
+            <div class="alert-content">
+                <h3 class="alert-title" id="alertTitle">提示</h3>
+                <p class="alert-message" id="alertMessage">内容</p>
+            </div>
+            <div class="alert-actions" id="alertActions">
+                <!-- 按钮由 JS 动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

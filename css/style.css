@@ -1,0 +1,340 @@
+:root {
+    --glass-text: #8E8E93;          /* 统一高级浅灰文字 */
+    --glass-text-muted: #AEAEB2;    /* 次级浅灰文字 */
+    --ios-red: #FF3B30;
+    --glass-bg: rgba(255, 255, 255, 0.55);
+    --glass-bg-subtle: rgba(255, 255, 255, 0.42);
+    --glass-border: rgba(255, 255, 255, 0.85);
+    --glass-shadow: 
+        0 20px 40px rgba(0, 0, 0, 0.05),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.35);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    /* 柔和环境光基底，衬托液态玻璃的通透与折射感 */
+    background: 
+        radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.95) 0%, transparent 52%),
+        radial-gradient(circle at 82% 80%, rgba(226, 229, 238, 0.85) 0%, transparent 55%),
+        linear-gradient(145deg, #EAECEF 0%, #F4F5F8 50%, #E6E8EE 100%);
+    color: var(--glass-text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+.app-container {
+    width: 100%;
+    max-width: 420px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 液态玻璃主卡片 */
+.wheel-card, .ios-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 38px;
+    min-height: 560px;
+    padding: 36px 26px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--glass-shadow);
+}
+
+/* 顶部液态玻璃胶囊 */
+.live-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 
+        0 6px 16px rgba(0, 0, 0, 0.04),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    padding: 10px 24px;
+    border-radius: 999px;
+    margin-bottom: 24px;
+    min-width: 164px;
+}
+
+.live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--glass-text-muted);
+    flex-shrink: 0;
+}
+
+.live-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--glass-text);
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.wheel-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: auto 0;
+    border-radius: 50%;
+    padding: 6px;
+    /* 转盘外圈玻璃光环 */
+    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 
+        0 12px 28px rgba(0, 0, 0, 0.05),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9);
+}
+
+#wheelCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    transition: transform 4.5s cubic-bezier(0.15, 0.85, 0.15, 1);
+}
+
+/* 顶部指针（玻璃质感水滴三角） */
+.wheel-pointer {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 13px solid transparent;
+    border-right: 13px solid transparent;
+    border-top: 24px solid rgba(142, 142, 147, 0.85);
+    z-index: 10;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.12));
+}
+
+/* 中心液态玻璃按钮 */
+.spin-btn {
+    position: absolute;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    color: var(--glass-text);
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 
+        0 8px 20px rgba(0, 0, 0, 0.08),
+        inset 0 2px 2px rgba(255, 255, 255, 1),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.03);
+    z-index: 5;
+    transition: transform 0.15s ease, opacity 0.2s;
+}
+
+.spin-btn:active {
+    transform: scale(0.92);
+}
+
+.spin-btn:disabled {
+    color: var(--glass-text-muted);
+    cursor: not-allowed;
+}
+
+/* 5秒选择题界面 */
+.quiz-card {
+    justify-content: flex-start;
+    align-items: stretch;
+    animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.timer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.timer-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--glass-text-muted);
+}
+
+.timer-number {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--glass-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-bar-bg {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 24px;
+}
+
+.progress-bar-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--glass-text);
+    transition: width 0.1s linear, background-color 0.3s;
+}
+
+.quiz-question {
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--glass-text);
+    line-height: 1.4;
+    margin-bottom: 20px;
+}
+
+.quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 16px;
+    background: var(--glass-bg-subtle);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    border-radius: 18px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--glass-text);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.option-btn:active {
+    background: rgba(255, 255, 255, 0.75);
+    transform: scale(0.98);
+}
+
+/* 液态玻璃弹窗 */
+.ios-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 20px;
+}
+
+.ios-alert {
+    width: 100%;
+    max-width: 290px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 
+        0 18px 40px rgba(0, 0, 0, 0.1),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+    animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.alert-content {
+    padding: 24px 20px 20px;
+    text-align: center;
+}
+
+.alert-icon {
+    display: none;
+}
+
+.alert-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--glass-text);
+    margin-bottom: 6px;
+}
+
+.alert-message {
+    font-size: 14px;
+    color: var(--glass-text-muted);
+    line-height: 1.45;
+}
+
+.alert-actions {
+    display: flex;
+    border-top: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.alert-btn {
+    flex: 1;
+    padding: 14px 8px;
+    background: transparent;
+    border: none;
+    font-size: 16px;
+    color: var(--glass-text);
+    cursor: pointer;
+}
+
+.alert-btn:not(:last-child) {
+    border-right: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.alert-btn.bold {
+    font-weight: 600;
+}
+
+.alert-btn.danger {
+    color: var(--glass-text);
+}
+
+.alert-btn:active {
+    background: rgba(255, 255, 255, 0.45);
+}
+
+.hidden {
+    display: none !important;
+}
+
+@keyframes popIn {
+    from { opacity: 0; transform: scale(1.08); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
