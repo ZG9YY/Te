@@ -3,65 +3,537 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>幸运转盘</title>
-    <link rel="stylesheet" href="css/style.css">
+    <title>今天是什么</title>
+    <style>
+        /* 全局重置与 iOS 原生字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+            background: linear-gradient(160deg, #FFFDFB 0%, #FBF4F6 50%, #F5F2FA 100%);
+            color: #1D1D1F;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+
+        /* 圆角纯白主卡片 */
+        .app-card {
+            width: 100%;
+            max-width: 380px;
+            background-color: #FFFFFF;
+            border-radius: 24px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.05);
+            padding: 36px 24px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 标题 */
+        .title {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: #1C1C1E;
+            margin-bottom: 8px;
+        }
+
+        /* 副标题：剩余次数 */
+        .subtitle {
+            font-size: 14px;
+            font-weight: 500;
+            color: #8E8E93;
+            margin-bottom: 36px;
+        }
+
+        /* 转盘容器（严格正方形，居中对齐） */
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+            border-radius: 50%;
+            border: 1px solid #E5E5EA;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
+            background-color: #FFFFFF;
+        }
+
+        /* Canvas 旋转层 */
+        #wheel-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            will-change: transform;
+        }
+
+        /* 顶部纯 CSS 三角指示针（精确对准 12 点钟方向） */
+        .pointer {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 18px solid #1C1C1E;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* 正中心“开始”按钮 */
+        .center-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border: 4px solid #FFFFFF;
+            background-color: #1D1D1F;
+            color: #FFFFFF;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+            cursor: pointer;
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
+        }
+
+        .center-btn:active:not(:disabled) {
+            transform: translate(-50%, -50%) scale(0.94);
+        }
+
+        .center-btn:disabled {
+            background-color: #C7C7CC;
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            cursor: not-allowed;
+        }
+
+        /* iOS 毛玻璃结果弹窗 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.18);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 270px;
+            background-color: rgba(255, 255, 255, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 18px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
+            text-align: center;
+            overflow: hidden;
+            transform: scale(0.94);
+            transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .modal-overlay.show .modal-box {
+            transform: scale(1);
+        }
+
+        .modal-content {
+            padding: 28px 20px 24px;
+        }
+
+        .modal-result {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1C1C1E;
+            letter-spacing: -0.2px;
+        }
+
+        .modal-divider {
+            height: 1px;
+            background-color: rgba(60, 60, 67, 0.12);
+        }
+
+        .modal-btn {
+            display: block;
+            width: 100%;
+            padding: 14px 0;
+            border: none;
+            background: transparent;
+            color: #007AFF;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .modal-btn:active {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+
+        /* 最后一次旋转时的随机漂浮小弹窗 */
+        .floating-popup {
+            position: fixed;
+            padding: 10px 18px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #5A5255;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            pointer-events: none;
+            z-index: 40;
+            white-space: nowrap;
+            animation: popupFade 5.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes popupFade {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.75);
+            }
+            15% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.03);
+            }
+            28% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            80% {
+                opacity: 1;
+                transform: translate(-50%, -55%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -65%) scale(0.92);
+            }
+        }
+    </style>
 </head>
 <body>
 
-    <div class="app-container">
-        <!-- 主视图：转盘区 -->
-        <main class="wheel-section" id="wheelView">
-            <div class="wheel-card">
-                <!-- 顶部实时指向内容显示 -->
-                <div class="live-indicator" id="liveIndicator">
-                    <span class="live-dot"></span>
-                    <span class="live-text" id="livePrizeText">准备就绪</span>
-                </div>
+    <main class="app-card">
+        <h1 class="title">今天是什么</h1>
+        <p id="chances-text" class="subtitle">剩余次数：3 次</p>
 
-                <div class="wheel-wrapper">
-                    <!-- 顶部指针 -->
-                    <div class="wheel-pointer"></div>
-                    <!-- 转盘画布 -->
-                    <canvas id="wheelCanvas" width="600" height="600"></canvas>
-                    <!-- 中心抽奖按钮 -->
-                    <button class="spin-btn" id="spinBtn">开始</button>
-                </div>
-            </div>
-        </main>
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <canvas id="wheel-canvas"></canvas>
+            <button id="spin-btn" class="center-btn" type="button">开始</button>
+        </div>
+    </main>
 
-        <!-- 隐藏视图：5秒限时选择题 -->
-        <section class="quiz-section hidden" id="quizView">
-            <div class="ios-card quiz-card">
-                <div class="timer-header">
-                    <span class="timer-label">限时挑战 · 回答正确即可领取</span>
-                    <span class="timer-number" id="timerText">5.0s</span>
-                </div>
-                <div class="progress-bar-bg">
-                    <div class="progress-bar-fill" id="progressBar"></div>
-                </div>
-                
-                <h2 class="quiz-question" id="quizQuestion">题目加载中...</h2>
-                <div class="quiz-options" id="quizOptions">
-                    <!-- 选项由 JS 动态生成 -->
-                </div>
+    <!-- iOS 毛玻璃弹窗 -->
+    <div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-content">
+                <p id="modal-result" class="modal-result"></p>
             </div>
-        </section>
-    </div>
-
-    <!-- iOS 风格通用弹窗遮罩（无图标） -->
-    <div class="ios-modal-overlay hidden" id="iosModal">
-        <div class="ios-alert">
-            <div class="alert-content">
-                <h3 class="alert-title" id="alertTitle">提示</h3>
-                <p class="alert-message" id="alertMessage">内容</p>
-            </div>
-            <div class="alert-actions" id="alertActions">
-                <!-- 按钮由 JS 动态生成 -->
-            </div>
+            <div class="modal-divider"></div>
+            <button id="modal-btn" class="modal-btn" type="button">确定</button>
         </div>
     </div>
 
-    <script src="js/config.js"></script>
-    <script src="js/app.js"></script>
+    <script>
+        // 6 个扇区数据（按顺时针排列，每份 60°，完全不含绿色系）
+        // 指针固定在顶部 12 点，顺时针旋转转盘时，指针相对转盘是逆时针移动。
+        // 因此将“再抽一次”放在索引 3，“奶茶一杯”放在索引 4，顺时针旋转时指针会先经过“奶茶一杯”再进入“再抽一次”。
+        const PRIZES = [
+            { text: "生巧福团", color: "#FFE8D6" }, // 索引 0：浅桃杏 (0° - 60°)
+            { text: "微信红包", color: "#FFF4D6" }, // 索引 1：浅奶油 (60° - 120°)
+            { text: "雪碧一瓶", color: "#E2EEFC" }, // 索引 2：浅冰蓝 (120° - 180°)
+            { text: "再抽一次", color: "#EAE4F8" }, // 索引 3：浅薰衣草 (180° - 240°)
+            { text: "奶茶一杯", color: "#FDE2E4" }, // 索引 4：浅粉 (240° - 300°)
+            { text: "蛋糕一个", color: "#FCDCE8" }  // 索引 5：浅玫瑰粉 (300° - 360°)
+        ];
+        // 自定义漂浮弹窗文字
+        const FLOATING_MESSAGES = [
+            "你心情不好要跟我说",
+            "我希望你能一直开心",
+            "我是大帅逼",
+            "让我猜猜你抽到什么",
+            "你最最最可爱",
+            "你最最最厉害",
+            "你是最聪明的",
+            "别不开心了。",
+            "有我陪着你",
+            "我是最聪明的",
+            "嘿嘿嘿嘿嘿"
+        ];
+
+        // 漂浮弹窗的不同浅马卡龙配色（不含绿色系，与整体风格协调）
+        const FLOATING_COLORS = [
+            "rgba(253, 226, 228, 0.92)", // 浅粉
+            "rgba(255, 232, 214, 0.92)", // 浅桃杏
+            "rgba(255, 244, 214, 0.92)", // 浅奶油
+            "rgba(226, 238, 252, 0.92)", // 浅冰蓝
+            "rgba(234, 228, 248, 0.92)", // 浅薰衣草
+            "rgba(252, 220, 232, 0.92)"  // 浅玫瑰粉
+        ];
+
+        // 预设前两次抽中“再抽一次”（索引 3），第三次抽中“蛋糕一个”（索引 5）
+        const PRESET_RESULTS = [3, 3, 5];
+        const MAX_CHANCES = 3;
+
+        let drawCount = 0;
+        let isSpinning = false;
+        let currentRotation = 0;
+        let floatingTimer = null;
+        let floatingIndex = 0;
+
+        const canvas = document.getElementById("wheel-canvas");
+        const ctx = canvas.getContext("2d");
+        const spinBtn = document.getElementById("spin-btn");
+        const chancesText = document.getElementById("chances-text");
+        const modalOverlay = document.getElementById("modal-overlay");
+        const modalResult = document.getElementById("modal-result");
+        const modalBtn = document.getElementById("modal-btn");
+
+        // 高分屏适配并绘制转盘
+        function drawWheel() {
+            const size = canvas.parentElement.clientWidth || 300;
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const center = size / 2;
+            const radius = center;
+            const arc = (2 * Math.PI) / PRIZES.length;
+            // 从 12 点钟方向（-90°）开始顺时针绘制
+            const startOffset = -Math.PI / 2;
+
+            ctx.clearRect(0, 0, size, size);
+
+            PRIZES.forEach((prize, index) => {
+                const startAngle = startOffset + index * arc;
+                const endAngle = startAngle + arc;
+
+                // 绘制扇区背景
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = prize.color;
+                ctx.fill();
+
+                // 纯白细线分隔
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#FFFFFF";
+                ctx.stroke();
+
+                // 绘制扇区文字（沿半径方向从外向内竖排，清晰易读）
+                ctx.save();
+                ctx.translate(center, center);
+                // 将坐标系旋转至扇区中线并指向 12 点钟方向（竖直向上）
+                ctx.rotate(startAngle + arc / 2 + Math.PI / 2);
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "#5A5255";
+                ctx.font = "600 14px -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif";
+
+                const chars = prize.text.split("");
+                const lineHeight = 18;
+                const outerRadius = radius - 26;
+
+                chars.forEach((char, i) => {
+                    ctx.fillText(char, 0, -(outerRadius - i * lineHeight));
+                });
+
+                ctx.restore();
+            });
+        }
+
+        // 标准平滑减速（第 1、3 次使用）
+        function easeOutQuart(t) {
+            return 1 - Math.pow(1 - t, 4);
+        }
+
+        // 长尾连续衰减减速（第 2 次使用，前快后极慢，无突兀停顿）
+        function easeOutLongTail(t) {
+            return 0.72 * (1 - Math.pow(1 - t, 3)) + 0.28 * (1 - Math.pow(1 - t, 6));
+        }
+
+        // 基于 requestAnimationFrame 的连续旋转动画
+        function animateWheel(startRotation, totalDeltaDeg, duration, easingFn, onComplete) {
+            const startTime = performance.now();
+
+            function step(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = easingFn(progress);
+
+                currentRotation = startRotation + totalDeltaDeg * eased;
+                canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    if (onComplete) onComplete();
+                }
+            }
+
+            requestAnimationFrame(step);
+        }
+
+        // 在随机位置生成一个带不同颜色的毛玻璃漂浮弹窗
+        function spawnFloatingPopup() {
+            const popup = document.createElement("div");
+            popup.className = "floating-popup";
+
+            const text = FLOATING_MESSAGES[floatingIndex % FLOATING_MESSAGES.length];
+            const color = FLOATING_COLORS[floatingIndex % FLOATING_COLORS.length];
+            floatingIndex += 1;
+
+            popup.textContent = text;
+            popup.style.backgroundColor = color;
+
+            // 随机位置（保留边距，防止文字超出屏幕）
+            const left = 16 + Math.random() * 68;
+            const top = 14 + Math.random() * 72;
+            popup.style.left = `${left}vw`;
+            popup.style.top = `${top}vh`;
+
+            document.body.appendChild(popup);
+
+            // 动画结束后自动清理 DOM
+            setTimeout(() => {
+                popup.remove();
+            }, 5250);
+        }
+
+        // 启动最后一次的连续漂浮弹窗
+        function startFloatingPopups() {
+            stopFloatingPopups();
+            floatingIndex = 0;
+            spawnFloatingPopup();
+            floatingTimer = setInterval(spawnFloatingPopup, 450);
+        }
+
+        // 停止生成漂浮弹窗
+        function stopFloatingPopups() {
+            if (floatingTimer) {
+                clearInterval(floatingTimer);
+                floatingTimer = null;
+            }
+        }
+
+        // 执行抽奖旋转
+        function startSpin() {
+            if (isSpinning || drawCount >= MAX_CHANCES) {
+                return;
+            }
+
+            isSpinning = true;
+            const targetIndex = PRESET_RESULTS[drawCount];
+            const sectorAngle = 360 / PRIZES.length; // 60°
+
+            let targetOffsetInSector = sectorAngle / 2; // 默认停在扇区正中心
+            let spinRounds = 5;
+            let duration = 6500; // 第 1 次放慢至 6.5 秒
+            let easingFn = easeOutQuart;
+
+            // 第 2 次抽奖（drawCount === 1）：
+            // 让指针先缓慢挪过“奶茶一杯”，最后轻轻越过分界线，停在“再抽一次”靠近分界线的区域（扇区末尾，偏移约 49°）
+            if (drawCount === 1) {
+                targetOffsetInSector = 49;
+                spinRounds = 6;
+                duration = 9500; // 第 2 次放慢至 9.5 秒，后段极慢滑行
+                easingFn = easeOutLongTail;
+            }
+
+            // 第 3 次（最后一次）抽奖启动时，不断在随机位置弹出不同颜色的自定义弹窗
+            if (drawCount === MAX_CHANCES - 1) {
+                duration = 8000; // 第 3 次放慢至 8 秒，配合漂浮弹窗
+                startFloatingPopups();
+            }
+
+            // 目标落点相对于 12 点钟方向的顺时针角度
+            const targetDegInWheel = targetIndex * sectorAngle + targetOffsetInSector;
+            const targetMod = (360 - targetDegInWheel) % 360;
+            const currentMod = ((currentRotation % 360) + 360) % 360;
+            const deltaMod = (targetMod - currentMod + 360) % 360;
+
+            const startRotation = currentRotation;
+            const totalDeltaDeg = 360 * spinRounds + deltaMod;
+
+            animateWheel(startRotation, totalDeltaDeg, duration, easingFn, () => {
+                stopFloatingPopups();
+                isSpinning = false;
+                drawCount += 1;
+
+                const remaining = MAX_CHANCES - drawCount;
+                chancesText.textContent = `剩余次数：${remaining} 次`;
+
+                const wonText = drawCount === MAX_CHANCES
+                    ? "恭喜抽到蛋糕一个，凭此截图联系我兑奖"
+                    : PRIZES[targetIndex].text;
+
+                if (drawCount === MAX_CHANCES) {
+                    // 最后一次停下后稍微等 0.8 秒再弹出结果弹窗，让祝福弹窗多停留一会
+                    setTimeout(() => {
+                        showModal(wonText);
+                    }, 800);
+                } else {
+                    showModal(wonText);
+                }
+
+                if (drawCount >= MAX_CHANCES) {
+                    spinBtn.disabled = true;
+                    spinBtn.textContent = "已结束";
+                }
+            });
+        }
+
+        // 显示弹窗
+        function showModal(text) {
+            modalResult.textContent = text;
+            modalOverlay.classList.add("show");
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            modalOverlay.classList.remove("show");
+        }
+
+        spinBtn.addEventListener("click", startSpin);
+        modalBtn.addEventListener("click", closeModal);
+        window.addEventListener("resize", drawWheel);
+
+        window.onload = function () {
+            drawWheel();
+        };
+    </script>
 </body>
 </html>
